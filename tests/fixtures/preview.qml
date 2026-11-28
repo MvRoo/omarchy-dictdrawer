@@ -29,8 +29,8 @@ ShellRoot {
     screen: backdrop.screen
     visible: backdrop.visible
     anchors { top: fullScreenSurface || position !== "bottom"; bottom: fullScreenSurface || position !== "top"; left: fullScreenSurface || position !== "right"; right: fullScreenSurface || position !== "left" }
-    implicitHeight: barSize
-    implicitWidth: barSize
+    implicitHeight: thickness
+    implicitWidth: thickness
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "dictdrawer-qa-bar"
@@ -39,6 +39,11 @@ ShellRoot {
     property string position: "top"
     property bool vertical: position === "left" || position === "right"
     property int barSize: 38
+    // Omarchy 4.5+ thickens the painted strip by a per-screen notch floor
+    // that only barSizeFor() reports; barSize stays the widget size.
+    property int notchFloor: 0
+    readonly property int thickness: barSize + notchFloor
+    function barSizeFor(screenName) { return screen && screenName === screen.name ? thickness : barSize }
     property color foreground: Color.bar.text
     property color barForeground: foreground
     property color urgent: Color.urgent
@@ -54,8 +59,8 @@ ShellRoot {
     function releasePopout(item) { activePopout = null }
     Rectangle {
       id: barStrip
-      width: previewBar.vertical ? previewBar.barSize : parent.width
-      height: previewBar.vertical ? parent.height : previewBar.barSize
+      width: previewBar.vertical ? previewBar.thickness : parent.width
+      height: previewBar.vertical ? parent.height : previewBar.thickness
       x: previewBar.position === "right" ? parent.width - width : 0
       y: previewBar.position === "bottom" ? parent.height - height : 0
       color: Color.bar.background
@@ -79,6 +84,7 @@ ShellRoot {
     }
     function query(value: string): void { widget.qaQuery(value) }
     function surface(fullScreen: bool): void { previewBar.fullScreenSurface = fullScreen }
+    function notch(floor: int): void { previewBar.notchFloor = floor }
     function close(): void { widget.close() }
     function state(): string { return widget.qaState() }
     function appearance(): string {
